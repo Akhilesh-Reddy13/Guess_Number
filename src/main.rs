@@ -1,13 +1,39 @@
 use std::io;
 use rand::Rng;
 use std::cmp::Ordering;
+use once_cell::sync::Lazy;
+use std::sync::Mutex;
 
-fn guess_logic() {
+
+static USER_STATS: Lazy<Mutex<Vec<u32>>> = Lazy::new(|| Mutex::new(Vec::new()));
+
+fn save_stats(guess: &u32) {
+    USER_STATS.lock().unwrap().push(*guess);
+}
+
+fn view_stats() {
+    let stats = USER_STATS.lock().unwrap();
+
+    if stats.is_empty() {
+        println!("No stats yet!");
+    } else {
+        println!("User stats: {:?}", *stats);
+    }
+}
+
+fn reset_stats() {
+    USER_STATS.lock().unwrap().clear();
+    println!("Stats have been reset!");
+}
+
+
+fn guess_logic() -> u32 {
    
     println!("Guess a number!");
 
     let secret_num = rand::thread_rng().gen_range(1..=100);
     
+    let mut counter = 0;
     loop {
         let mut input = String::new();
 
@@ -21,11 +47,12 @@ fn guess_logic() {
                 Err(_) => continue,
             };
 
+        counter += 1;
         match input.cmp(&secret_num) {
             Ordering::Less => println!("Too small!"),
             Ordering::Equal => {
-                        println!("You win!");
-                        break;
+                        println!("You win");
+                        break counter;
                 }
             Ordering::Greater => println!("Too big!"),
         }
@@ -51,9 +78,12 @@ fn main() {
         };
 
         match opt {
-            1 => guess_logic(),
-            2 => println!("The stats are "),
-            3 => println!("The stats are reset !"),
+            1 => {
+                let player_score = guess_logic();
+                save_stats(&player_score);
+            }
+            2 => view_stats(),
+            3 => reset_stats(),
             4 => break 'game_loop,
             0 | 5..=u32::MAX => println!("Invalid Option !"),
 
